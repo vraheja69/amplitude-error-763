@@ -1,0 +1,201 @@
+{
+    "created_at": "2026-12-16T02:19:30-06:00",
+    "metadata": {
+        "description": "\n        SINGLE QUBIT RANDOMIZED BENCHMARKING WITH AN INJECTED AMPLITUDE ERROR  (Phys 763 final project node)\nSame as 11a, but every x/y pulse in every Clifford is played with amplitude_scale = 1 + eta for a list of\ninjected amplitude errors eta. The eta loop sits inside the sequence and depth loops, so every eta sees the\nsame random sequences and the same drift. The calibrated state is never edited.\n\nThe program consists in playing random sequences of Clifford gates and measuring the\nstate of the resonator afterward. Each random sequence is derived on the FPGA for the\nmaximum depth (specified as an input) and played for each depth asked by the user\n(the sequence is truncated to the desired depth). Each truncated sequence ends with the\nrecovery gate, found at each step thanks to a preloaded lookup table (Cayley table),\nthat will bring the qubit back to its ground state.\n\nIf the readout has been calibrated and is good enough, then state discrimination can be\napplied to only return the state of the qubit. Otherwise, the 'I' and 'Q' quadratures\nare returned. Each sequence is played n_avg times for averaging. A second averaging is\nperformed by playing different random sequences.\n\nThe data is then post-processed to extract the single-qubit gate fidelity and error per\ngate.\n\nPrerequisites:\n    - Having calibrated the mixer or the Octave (nodes 01a or 01b).\n    - Having calibrated the qubit parameters precisely (nodes 04b_power_rabi.py and 06a_ramsey.py).\n    - (optional) Having optimized the readout parameters (nodes 08a, 08b and 08c).\n    - (optional) Having calibrated the DRAG parameters (nodes 10a and 10b or 10c).\n    - Having specified the desired flux point if relevant (qubit.z.flux_point).\n\nState update:\n    - The averaged single qubit gate fidelity: qubit.gate_fidelity[\"averaged\"].\n",
+        "run_start": "2026-12-16T02:16:53.405-06:00",
+        "run_end": "2026-12-16T02:19:30.060-06:00",
+        "type_of_execution": "node",
+        "status": "finished",
+        "name": "12c_rb_amplitude_error",
+        "data_path": "2026-12-16/#32_12c_rb_amplitude_error_021930"
+    },
+    "data": {
+        "parameters": {
+            "model": {
+                "multiplexed": false,
+                "use_state_discrimination": true,
+                "reset_type": "thermal",
+                "qubits": [
+                    "q1"
+                ],
+                "use_strict_timing": false,
+                "num_random_sequences": 100,
+                "num_shots": 10,
+                "max_circuit_depth": 1024,
+                "delta_clifford": 32,
+                "log_scale": true,
+                "seed": 763,
+                "simulate": false,
+                "simulation_duration_ns": 50000,
+                "use_waveform_report": true,
+                "timeout": 120,
+                "load_data_id": null,
+                "eta_values": [
+                    0.0,
+                    0.005,
+                    0.01,
+                    0.02,
+                    0.04,
+                    0.08,
+                    -0.02,
+                    -0.04,
+                    -0.08
+                ]
+            },
+            "schema": {
+                "additionalProperties": false,
+                "properties": {
+                    "multiplexed": {
+                        "default": false,
+                        "description": "Whether to play control pulses, readout pulses and active/thermal reset at the same time for all qubits (True)\nor to play the experiment sequentially for each qubit (False). Default is False.",
+                        "title": "Multiplexed",
+                        "type": "boolean"
+                    },
+                    "use_state_discrimination": {
+                        "default": true,
+                        "description": "Perform qubit state discrimination. Default is True.",
+                        "title": "Use State Discrimination",
+                        "type": "boolean"
+                    },
+                    "reset_type": {
+                        "default": "thermal",
+                        "enum": [
+                            "thermal",
+                            "active",
+                            "active_gef"
+                        ],
+                        "title": "Reset Type",
+                        "type": "string"
+                    },
+                    "qubits": {
+                        "anyOf": [
+                            {
+                                "items": {
+                                    "type": "string"
+                                },
+                                "type": "array"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "default": null,
+                        "description": "A list of qubit names which should participate in the execution of the node. Default is None.",
+                        "title": "Qubits"
+                    },
+                    "use_strict_timing": {
+                        "default": false,
+                        "description": "Use strict timing in the QUA program. Default is False.",
+                        "title": "Use Strict Timing",
+                        "type": "boolean"
+                    },
+                    "num_random_sequences": {
+                        "default": 100,
+                        "description": "Number of random RB sequences. Default is 100.",
+                        "title": "Num Random Sequences",
+                        "type": "integer"
+                    },
+                    "num_shots": {
+                        "default": 10,
+                        "description": "Number of averages. Default is 10.",
+                        "title": "Num Shots",
+                        "type": "integer"
+                    },
+                    "max_circuit_depth": {
+                        "default": 1024,
+                        "description": "Maximum circuit depth (number of Clifford gates). Default is 1024.",
+                        "title": "Max Circuit Depth",
+                        "type": "integer"
+                    },
+                    "delta_clifford": {
+                        "default": 32,
+                        "description": "Delta clifford (number of Clifford gates between the RB sequences). Default is 32.",
+                        "title": "Delta Clifford",
+                        "type": "integer"
+                    },
+                    "log_scale": {
+                        "default": true,
+                        "description": "If True, use log scale depths: 1,2,4,8,16,32... up to max_circuit_depth. Default is True.",
+                        "title": "Log Scale",
+                        "type": "boolean"
+                    },
+                    "seed": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "default": null,
+                        "description": "Seed for the random number generator. Default is None.",
+                        "title": "Seed"
+                    },
+                    "simulate": {
+                        "default": false,
+                        "description": "Simulate the waveforms on the OPX instead of executing the program. Default is False.",
+                        "title": "Simulate",
+                        "type": "boolean"
+                    },
+                    "simulation_duration_ns": {
+                        "default": 50000,
+                        "description": "Duration over which the simulation will collect samples (in nanoseconds). Default is 50_000 ns.",
+                        "title": "Simulation Duration Ns",
+                        "type": "integer"
+                    },
+                    "use_waveform_report": {
+                        "default": true,
+                        "description": "Whether to use the interactive waveform report in simulation. Default is True.",
+                        "title": "Use Waveform Report",
+                        "type": "boolean"
+                    },
+                    "timeout": {
+                        "default": 120,
+                        "description": "Waiting time for the OPX resources to become available before giving up (in seconds). Default is 120 s.",
+                        "title": "Timeout",
+                        "type": "integer"
+                    },
+                    "load_data_id": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "default": null,
+                        "description": "Optional QUAlibrate node run index for loading historical data. Default is None.",
+                        "title": "Load Data Id"
+                    },
+                    "eta_values": {
+                        "default": [
+                            0.0,
+                            0.005,
+                            0.01,
+                            0.02,
+                            0.04,
+                            0.08,
+                            -0.04
+                        ],
+                        "description": "Injected fractional amplitude errors; every Clifford pulse is played with amplitude_scale = 1 + eta.",
+                        "items": {
+                            "type": "number"
+                        },
+                        "title": "Eta Values",
+                        "type": "array"
+                    }
+                },
+                "title": "Parameters",
+                "type": "object"
+            }
+        },
+        "outcomes": {},
+        "quam": "./quam_state"
+    },
+    "id": 32,
+    "parents": [
+        31
+    ]
+}

@@ -1,0 +1,6 @@
+{
+    "ds_raw": "./ds_raw.h5",
+    "figures": {
+        "q1": "./figures.q1.png"
+    }
+}

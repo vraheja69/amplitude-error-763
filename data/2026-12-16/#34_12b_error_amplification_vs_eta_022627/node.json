@@ -1,0 +1,171 @@
+{
+    "created_at": "2026-12-16T02:26:27-06:00",
+    "metadata": {
+        "description": "\n        REPEATED-PULSE ERROR AMPLIFICATION VS INJECTED AMPLITUDE ERROR  (Phys 763 final project node)\n\nEvery pulse is played with amplitude_scale = 1 + eta. For each eta and each repetition number m\n(a multiple of 4), three sequences are played from |0>:\n\n  seq 0  \"x90 train\"   : x90 followed by m more x90          (1 + m pulses, ideal end on the equator)\n  seq 1  \"x180 train\"  : x90 followed by m x180              (consistency check, sensitive to the pi pulse)\n  seq 2  \"null pairs\"  : x90 followed by m/2 pairs (x90, -x90)  (an amplitude error cancels in each pair)\n\nWith eps90 = pi*eta/2 and eps180 = pi*eta the small-angle predictions are\n  P1_0 = [1 + sin((1 + m) eps90)] / 2,   P1_1 = [1 + sin(eps90 + m eps180)] / 2,   P1_2 = [1 + sin(eps90)] / 2,\nso the slope dP1/dm gives the over-rotation per pulse directly, amplified by the number of pulses.\n\nState update: none (characterisation only).\n",
+        "run_start": "2026-12-16T02:22:02.629-06:00",
+        "run_end": "2026-12-16T02:26:27.403-06:00",
+        "type_of_execution": "node",
+        "status": "finished",
+        "name": "12b_error_amplification_vs_eta",
+        "data_path": "2026-12-16/#34_12b_error_amplification_vs_eta_022627"
+    },
+    "data": {
+        "parameters": {
+            "model": {
+                "multiplexed": false,
+                "use_state_discrimination": true,
+                "reset_type": "thermal",
+                "qubits": [
+                    "q1"
+                ],
+                "num_shots": 400,
+                "eta_values": [
+                    0.0,
+                    0.0005,
+                    -0.0005,
+                    0.001,
+                    -0.001,
+                    0.002,
+                    -0.002,
+                    0.005,
+                    -0.005,
+                    0.01,
+                    -0.01,
+                    0.02,
+                    -0.02,
+                    0.04,
+                    -0.04
+                ],
+                "max_repetitions": 100,
+                "simulate": false,
+                "simulation_duration_ns": 50000,
+                "use_waveform_report": true,
+                "timeout": 120,
+                "load_data_id": null
+            },
+            "schema": {
+                "additionalProperties": false,
+                "properties": {
+                    "multiplexed": {
+                        "default": false,
+                        "description": "Whether to play control pulses, readout pulses and active/thermal reset at the same time for all qubits (True)\nor to play the experiment sequentially for each qubit (False). Default is False.",
+                        "title": "Multiplexed",
+                        "type": "boolean"
+                    },
+                    "use_state_discrimination": {
+                        "default": true,
+                        "title": "Use State Discrimination",
+                        "type": "boolean"
+                    },
+                    "reset_type": {
+                        "default": "thermal",
+                        "enum": [
+                            "thermal",
+                            "active"
+                        ],
+                        "title": "Reset Type",
+                        "type": "string"
+                    },
+                    "qubits": {
+                        "anyOf": [
+                            {
+                                "items": {
+                                    "type": "string"
+                                },
+                                "type": "array"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "default": null,
+                        "description": "A list of qubit names which should participate in the execution of the node. Default is None.",
+                        "title": "Qubits"
+                    },
+                    "num_shots": {
+                        "default": 400,
+                        "description": "Shots per point.",
+                        "title": "Num Shots",
+                        "type": "integer"
+                    },
+                    "eta_values": {
+                        "default": [
+                            0.0,
+                            0.0005,
+                            -0.0005,
+                            0.001,
+                            -0.001,
+                            0.002,
+                            -0.002,
+                            0.005,
+                            -0.005,
+                            0.01,
+                            -0.01,
+                            0.02,
+                            -0.02,
+                            0.04,
+                            -0.04
+                        ],
+                        "description": "Injected fractional amplitude errors (amplitude_scale = 1 + eta).",
+                        "items": {
+                            "type": "number"
+                        },
+                        "title": "Eta Values",
+                        "type": "array"
+                    },
+                    "max_repetitions": {
+                        "default": 100,
+                        "description": "Largest m. m runs over 0, 4, 8, ..., max_repetitions.",
+                        "title": "Max Repetitions",
+                        "type": "integer"
+                    },
+                    "simulate": {
+                        "default": false,
+                        "description": "Simulate the waveforms on the OPX instead of executing the program. Default is False.",
+                        "title": "Simulate",
+                        "type": "boolean"
+                    },
+                    "simulation_duration_ns": {
+                        "default": 50000,
+                        "description": "Duration over which the simulation will collect samples (in nanoseconds). Default is 50_000 ns.",
+                        "title": "Simulation Duration Ns",
+                        "type": "integer"
+                    },
+                    "use_waveform_report": {
+                        "default": true,
+                        "description": "Whether to use the interactive waveform report in simulation. Default is True.",
+                        "title": "Use Waveform Report",
+                        "type": "boolean"
+                    },
+                    "timeout": {
+                        "default": 120,
+                        "description": "Waiting time for the OPX resources to become available before giving up (in seconds). Default is 120 s.",
+                        "title": "Timeout",
+                        "type": "integer"
+                    },
+                    "load_data_id": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "default": null,
+                        "description": "Optional QUAlibrate node run index for loading historical data. Default is None.",
+                        "title": "Load Data Id"
+                    }
+                },
+                "title": "Parameters",
+                "type": "object"
+            }
+        },
+        "outcomes": {},
+        "quam": "./quam_state"
+    },
+    "id": 34,
+    "parents": [
+        33
+    ]
+}

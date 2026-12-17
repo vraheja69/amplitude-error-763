@@ -1,0 +1,74 @@
+{
+    "wiring": {
+        "qubits": {
+            "q1": {
+                "rr": {
+                    "opx_input": "#/ports/mw_inputs/con1/7/1",
+                    "opx_output": "#/ports/mw_outputs/con1/7/8"
+                },
+                "xy": {
+                    "opx_output": "#/ports/mw_outputs/con1/7/3"
+                },
+                "z": {
+                    "opx_output": "#/ports/analog_outputs/con1/2/6"
+                },
+                "c": {
+                    "opx_output": "#/ports/analog_outputs/con1/2/3"
+                }
+            },
+            "q2": {
+                "rr": {
+                    "opx_input": "#/ports/mw_inputs/con1/7/1",
+                    "opx_output": "#/ports/mw_outputs/con1/7/8"
+                },
+                "xy": {
+                    "opx_output": "#/ports/mw_outputs/con1/7/2"
+                },
+                "z": {
+                    "opx_output": "#/ports/analog_outputs/con1/2/7"
+                },
+                "c": {
+                    "opx_output": "#/ports/analog_outputs/con1/2/3"
+                }
+            },
+            "q3": {
+                "rr": {
+                    "opx_input": "#/ports/mw_inputs/con1/7/1",
+                    "opx_output": "#/ports/mw_outputs/con1/7/8"
+                },
+                "xy": {
+                    "opx_output": "#/ports/mw_outputs/con1/7/5"
+                },
+                "z": {
+                    "opx_output": "#/ports/analog_outputs/con1/2/8"
+                },
+                "c": {
+                    "opx_output": "#/ports/analog_outputs/con1/2/3"
+                }
+            }
+        },
+        "qubit_pairs": {
+            "q1-2": {
+                "c": {
+                    "control_qubit": "#/qubits/q2",
+                    "target_qubit": "#/qubits/q1",
+                    "opx_output": "#/ports/analog_outputs/con1/2/8"
+                }
+            }
+        }
+    },
+    "network": {
+        "host": "10.1.1.15",
+        "port": null,
+        "cloud": true,
+        "qmm_class": "iqcc_cloud_client.CloudQuantumMachinesManager",
+        "octave_ips": [],
+        "cluster_name": "Cluster_1",
+        "octave_ports": [],
+        "qmm_settings": {
+            "backend": "qolab-dr1"
+        },
+        "use_custom_qmm": true,
+        "quantum_computer_backend": "qolab-dr1"
+    }
+}

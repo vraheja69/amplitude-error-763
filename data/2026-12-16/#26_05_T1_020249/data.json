@@ -1,0 +1,14 @@
+{
+    "ds_raw": "./ds_raw.h5",
+    "ds_fit": "./ds_fit.h5",
+    "fit_results": {
+        "q1": {
+            "t1": 71088.44951315361,
+            "t1_error": 3915.555025814257,
+            "success": true
+        }
+    },
+    "figures": {
+        "raw_fit": "./figures.raw_fit.png"
+    }
+}

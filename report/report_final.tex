@@ -1,0 +1,399 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\graphicspath{{figures/}{../figures/}}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{2pt}
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{1.1ex \@plus .4ex \@minus .2ex}{-0.8em}{\normalfont\normalsize\bfseries}}
+\renewcommand\section{\@startsection{section}{1}{\z@}{-2.0ex \@plus -.6ex \@minus -.2ex}{0.9ex \@plus .2ex}{\normalfont\large\bfseries}}
+\makeatother
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\newcommand{\todo}[1]{{\color{red}\textbf{[TODO: #1]}}}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries Amplifying Small Coherent Gate Errors on a Transmon:\\ Average versus Worst-Case Error\par}
+\vspace{4pt}
+Vedant Raheja\\
+{\small Physics 763: Qubit Tune-Up and Programming, University of Wisconsin--Madison, December 17, 2026}
+\end{center}
+\vspace{-8pt}
+
+\begin{abstract}
+\noindent
+Randomized benchmarking (RB) reports the error of a gate averaged over many random sequences, while error-correction
+thresholds are stated for the worst case. For a coherent error these two numbers scale differently: the average error grows
+as the square of the miscalibration, while the worst-case error grows linearly. A known fractional amplitude error $\eta$ is
+injected on every pulse of one transmon, and the errors reported by RB, AllXY and repeated-pulse error amplification are
+compared. Three new QUA nodes were written for this purpose. Error amplification resolves the over-rotation per pulse to
+$\pm0.25$\,mrad and detects $\eta=\pm0.05\%$ at $3.7\sigma$ or more, AllXY is only sensitive to $\eta\approx1\%$, and RB cannot
+separate $\eta=0.5\%$ from its baseline $r_0=(5.0\pm0.2)\times10^{-4}$. The RB error follows $r_0+c\eta^2$ with
+$c=1.16\pm0.05$, in agreement with the value $c=1.165$ predicted from the pulses that make up each Clifford gate. Over the
+whole sweep, up to $|\eta|=8\%$, the RB error stays below the threshold $10^{-2}$, while the measured worst-case error of a
+$\pi$ pulse is above it for every $|\eta|\gtrsim0.7\%$.
+\end{abstract}
+
+%=====================================================================================================
+\section{Introduction and Theory}
+
+Randomized benchmarking (RB) is the gold standard for quoting gate errors on a superconducting qubit, and it is insensitive to
+state preparation and measurement errors \cite{Sheldon2016}. It reports the error averaged over multiple random sequences.
+Error-correction thresholds are stated for the worst case, which is the error on the input state that is affected the most
+\cite{Sanders2016}. For a coherent error, such as a pulse with a slightly miscalibrated amplitude, these numbers can differ by a
+large factor. This project injects a known amplitude error $\eta$ on one transmon and compares what RB, AllXY \cite{Reed2013}
+and error-amplification sequences \cite{Sheldon2016} each report.
+
+The relations used below are not new. The different scaling of the average and the worst-case error of a coherent rotation is
+discussed by Sanders \emph{et al.}\ \cite{Sanders2016}, and AllXY and error amplification are standard calibration sequences
+\cite{Sheldon2016,Reed2013}, so they are re-validated here rather than derived for the first time. What is new relative to the
+supplied lab nodes is three QUA nodes that inject a controlled amplitude error inside the pulse program (Sec.~2), the value of
+the RB coefficient $c$ counted from the Clifford gates as the node plays them, and the measured comparison of the three methods
+against a threshold on the same qubit. The question is how much each method reports for the same known error, and whether an RB
+error below threshold can hide a worst-case error above it.
+
+It is hypothesized that:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item The RB error per Clifford grows as $r_0+c\eta^2$, where $r_0$ is the calibrated baseline.
+\item Error-amplification sequences detect $\eta\approx10^{-3}$, which RB cannot tell apart from the baseline.
+\item For some $\eta$, the RB error is below a threshold $r_{th}\approx10^{-2}$ while the worst-case error is above it.
+\end{enumerate}
+
+\paragraph{Average and worst-case error.}
+If the amplitude is off by a fraction $\eta$, a pulse that should rotate the qubit by $\varphi$ would rotate it by
+$\varphi(1+\eta)$. The error is therefore a small extra rotation by $\epsilon=\eta\varphi$, so $\epsilon=\pi\eta$ for a $\pi$
+pulse and $\epsilon=\pi\eta/2$ for a $\pi/2$ pulse. On the Bloch sphere, a rotation by $\epsilon$ about $x$ leaves the states on
+the $x$ axis unchanged and moves the states on the $y$--$z$ circle the farthest. The input state that is affected the most has
+an infidelity of $\sin^2(\epsilon/2)$, and averaging over all input states gives $2/3$ of this. Thus, the average error $r$ and
+the worst-case error $\epsilon_{wc}$, which is taken as the square root of the worst-case infidelity, are
+\begin{equation}
+r=\frac{2}{3}\sin^2\frac{\epsilon}{2}\approx\frac{\epsilon^2}{6},\qquad
+\epsilon_{wc}=\left|\sin\frac{\epsilon}{2}\right|\approx\frac{|\epsilon|}{2}=\sqrt{\frac{3r}{2}}.
+\label{eq:errors}
+\end{equation}
+For a rotation error, $\epsilon_{wc}$ is also half of the diamond-norm distance from the ideal gate, which is the worst-case
+distance used in fault-tolerance proofs \cite{Sanders2016}. Since $r$ grows as $\epsilon^2$ but $\epsilon_{wc}$ grows as
+$\epsilon$, a 1\% amplitude error on a $\pi$ pulse ($\epsilon\approx0.031$\,rad) gives $r\approx1.6\times10^{-4}$ but
+$\epsilon_{wc}\approx1.6\times10^{-2}$. The worst-case error reaches $r_{th}=10^{-2}$ at $\eta=2r_{th}/\pi\approx0.64\%$ for a
+$\pi$ pulse and at about $1.3\%$ for a $\pi/2$ pulse. At these values the added RB error is only about $5\times10^{-5}$ to
+$2\times10^{-4}$ (Hypothesis 3).
+
+\paragraph{RB with an amplitude error.}
+In RB, the survival probability decays as $Ap^m+B$ and the error per Clifford is $r_C=(1-p)/2$. Because every Clifford is
+followed by a random one, the direction of the error changes from gate to gate, so the errors add as probabilities rather than
+as angles, as for a depolarizing error. Random sequences therefore average a coherent error to $\epsilon^2/6$ per pulse, so
+\begin{equation}
+r_C(\eta)=r_0+c\,\eta^2 .
+\label{eq:rc}
+\end{equation}
+Here, $c$ is of order one, since an average Clifford contains about 1.8 pulses. It is found by counting the pulses exactly as the
+RB node plays them. Of the 24 Cliffords, one is the identity, 7 contain a $\pi$ pulse and the other 16 are made of one to three
+$\pi/2$ pulses, giving 8 $\pi$ pulses and 36 $\pi/2$ pulses in total. Each $\pi$ pulse adds $(\pi\eta)^2/6$ and each $\pi/2$ pulse
+adds $(\pi\eta/2)^2/6$, and to leading order the pulses inside one Clifford add in the same way (checked by multiplying out all 24
+Clifford unitaries, Appendix~B). Averaging over the 24 Cliffords gives
+\begin{equation}
+c=\frac{1}{24}\cdot\frac{\pi^2}{6}\left(8+\frac{36}{4}\right)=\frac{17\pi^2}{144}\approx1.165
+\qquad\text{(Hypothesis 1)}.
+\label{eq:c}
+\end{equation}
+
+\paragraph{Error amplification and AllXY.}
+Coherent errors add as angles. If the same X90 pulse is applied $N$ times from $|0\rangle$, the qubit rotates by
+$N(\pi/2+\epsilon)$, and
+\begin{equation}
+P_1(N)=\frac{1}{2}\Big[1-\cos N\big(\tfrac{\pi}{2}+\epsilon\big)\Big].
+\label{eq:amp}
+\end{equation}
+For odd $N$, $P_1\approx\frac{1}{2}\pm N\epsilon/2$, so the error is multiplied by $N$. In the experiment $N=1+m$ with $m$ a
+multiple of 4, so the sign is $+$ and the qubit ends on the equator, where $P_1$ changes fastest with angle. Each shot is a coin
+toss with $P_1\approx\frac12$, so with $M$ shots the uncertainty on $P_1$ is about $1/(2\sqrt{M})$, and the smallest visible
+angle is $\epsilon\approx1/(N\sqrt{M})$. For $M=400$ and $N\approx100$ this is about $5\times10^{-4}$\,rad, or
+$\eta\approx3\times10^{-4}$ for a $\pi/2$ pulse. By comparison, $\eta=10^{-3}$ changes $r_C$ by only about $10^{-6}$
+(Hypothesis 2). Finally, AllXY applies 21 two-pulse combinations whose ideal outcomes form a staircase of
+$\langle Z\rangle=1,0,-1$. An amplitude error distorts this staircase in a known way, so it confirms that the injected error is an
+amplitude error and not a detuning. However, each pulse is used at most twice, so the error is not amplified.
+
+\paragraph{Choice of threshold.}
+The threshold $r_{th}=10^{-2}$ is a round value for the $\sim1\%$ threshold of the surface code \cite{Fowler2012,Google2025}
+(Lecture 25). It is a reference rather than a precise bound, since the true threshold depends on the code, the decoder and the
+noise model, and it is derived for random (stochastic) errors, which is the assumption that coherent errors break. The threshold
+is an error per operation, so $r_C$ is compared with the worst-case error of the same operation, one Clifford. The worst Clifford
+is a $\pi$ pulse about $y$ followed by one about $x$; their errors are about perpendicular axes and combine to $\sqrt2$ times the
+angle of a single $\pi$ pulse, so its $\epsilon_{wc}$ is about $1.4$ times that of one $\pi$ pulse. The single $\pi$ pulse, which
+is measured directly by amplification, is therefore the conservative choice.
+
+%=====================================================================================================
+\section{Methods}
+
+\paragraph{Qubit and hardware configuration.}
+Qolab Start was unavailable during the final week, so all data were taken on Qolab's testbed (backend \texttt{qolab-dr1}) through
+the IQCC cloud, using the state and wiring files supplied by Qolab. The state file defines three flux-tunable transmons
+\cite{Krantz2019}, q1 to q3. Only q1 was used, at its preset flux point, and q2 and q3 were not driven. q1 has
+$f_{01}=4.6524$\,GHz and is read out through a resonator at 5.522\,GHz with an 8\,$\mu$s readout pulse. Single-qubit gates are
+32\,ns DRAG pulses (a cosine envelope with a second, derivative-shaped quadrature that reduces leakage to $|2\rangle$). Thermal
+reset is chosen for relaxation, and the qubit is read out after the pulse sequence with state discrimination. Each shot waits
+$5T_1\approx355\,\mu$s for the reset, close to the 350\,$\mu$s estimated in the draft.
+
+\paragraph{Prerequisite calibrations.}
+The testbed state had different pulse lengths and amplitudes from the Qolab Start values, so q1 was recalibrated with the
+supplied QUAlibrate nodes before any project data were taken: a coarse Power Rabi, two Ramsey runs (frequency corrections of
+$-229$\,kHz and then $-4$\,kHz, $T_2^*=20\,\mu$s), $T_1=71\pm4\,\mu$s, error-amplified Power Rabi for X180 and X90 (40 pulses,
+0.4\% amplitude steps), and IQ blobs. The final amplitudes are 450.0\,mV for X180 and 224.1\,mV for X90. These define $\eta=0$. The
+readout assignment fidelity is 85.7\%, with $P(1|0)=0.113$ and $P(0|1)=0.173$. The second number is mostly $T_1$ decay during the
+8\,$\mu$s readout, since $8/71\approx0.11$.
+
+\paragraph{QUA nodes.}
+Three new nodes were written with the same structure as the supplied nodes (parameters, QUA program, execution, analysis, plots
+and saving), so they run from the QUAlibrate GUI or from a script. \path{12a_allxy_amplitude_error} plays the 21 AllXY pairs; the
+library has no AllXY node. \path{12b_error_amplification_vs_eta} extends the supplied error-amplified Power Rabi node (04b) to a
+sweep of $\eta$. It plays one X90 followed by $m$ X90 pulses ($m=0,4,\dots,100$), one X90 followed by $m$ X180 pulses as a
+consistency check on the $\pi$ pulse, and X90, $-$X90 pairs as a null control, since an amplitude error cancels in each pair.
+\path{12c_rb_amplitude_error} is a copy of the supplied RB node (11a) in which every pulse of every Clifford carries the error. In
+all three nodes, $\eta$ is applied in the QUA code by scaling the pulse amplitude by $1+\eta$
+(\texttt{play(op, amplitude\_scale=1+$\eta$)}), with a loop over the list of $\eta$ values inside the program. Unlike the plan in
+the draft, where the amplitudes were to be edited in the state file for each RB point, the calibrated state is never changed, and
+all values of $\eta$ are interleaved in one run, so they share the same random RB sequences and the same drift. The scale
+multiplies both quadratures of the pulse, so the DRAG ratio is unchanged.
+
+\paragraph{Sweeps.}
+Following the peer feedback, the AllXY and amplification sweeps include small errors: $\eta=0$, $\pm0.05$, $\pm0.1$, $\pm0.2$,
+$\pm0.5$, $\pm1$, $\pm2$ and $\pm4\%$ (15 values, 400 shots per point). RB used $\eta=0$, $0.5$, $1$, $\pm2$, $\pm4$ and $\pm8\%$,
+with 100 random sequences of 10 shots each at depths $m=1,2,4,\dots,1024$. RB was run twice with different random seeds, and the
+amplification node was run before and after the two RB runs to check for drift.
+
+\paragraph{Data processing.}
+For amplification, all values of $\eta$ are fitted at once with $P_1=C+A\sin[(1+m)\kappa_{90}(\eta+\eta_0)]$ for the X90 train,
+and the analogous form for the X180 train. Here, $C$ and $A$ are a free offset and contrast, which absorb readout error and
+decay during the train, $\kappa$ is the rotation error per unit $\eta$ (ideally $\pi/2$ and $\pi$ from $\epsilon=\eta\varphi$), and
+$\eta_0$ is the residual miscalibration of the calibrated pulse. To test sensitivity, each $\eta$ is also fitted on its own for
+the over-rotation per pulse $\delta$, with $C$ and $A$ fixed. Error bars on $P_1$ are binomial shot noise.
+
+For RB, the survival is averaged over the random sequences and fitted with $Ap^m+B_0$. The floor $B_0=0.530$ is fixed to the
+survival of a fully mixed qubit after readout error, $\frac12[1-P(1|0)]+\frac12P(0|1)$, because at $\eta=0$ the decay has not
+reached its floor by $m=1024$ and a free $B$ is poorly constrained. A fit with free $B$ is kept as a systematic check. The
+uncertainty on $r_C$ is found with a bootstrap: the 100 random sequences are resampled with replacement 400 times, each resample
+is refitted, and the spread of the fitted $r_C$ is taken as its uncertainty. The two RB runs are combined with a weighted mean and
+fitted with $r_0+c(\eta-\eta_c)^2$, where $\eta_c$ allows for an offset of the minimum. AllXY is corrected for readout error
+with the confusion matrix and fitted with the amplitude-error model for an effective $\eta_{\rm eff}$. Quoted uncertainties are
+$1\sigma$, and 95\% intervals are about twice as wide. The quality of each fit is given by the reduced chi-square $\chi^2_r$,
+the mean squared distance of the points from the fit in units of their error bars, which is close to 1 when the model and the error
+bars are both right.
+
+%=====================================================================================================
+\section{Results}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{amplification_before.pdf}
+\caption{Error amplification on q1 (first run). Measured $P_1$ against the number of repeated pulses $m$ for (a) the X90 train,
+(b) the X180 train and (c) the null pairs, for six of the 15 values of $\eta$. Lines are the global fit. 400 shots per point.}
+\label{fig:amp}
+\end{figure}
+
+
+\paragraph{Error amplification.}
+For the X90 and X180 trains, $P_1$ oscillates with $m$ at a rate that grows with $|\eta|$ and changes sign with $\eta$, as
+expected from Eq.~\eqref{eq:amp} (Fig.~\ref{fig:amp}). The null pairs stay at $P_1\approx0.47$ for every $\eta$: the
+largest fitted null slope is $|dP_1/dm|=4\times10^{-4}$, compared with $2\times10^{-2}$ for the X90 train at $\eta=\pm4\%$, so the
+error cancels within each pair to better than 2\%. The global fits have $\chi^2_r=0.9$ to $1.1$ and give
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+ & $\kappa_{90}$ (ideal $1.571$) & $\eta_{0,90}$ & $\kappa_{180}$ (ideal $3.142$) & $\eta_{0,180}$ \\
+\midrule
+before RB & $1.560\pm0.005$ & $(-0.112\pm0.006)\%$ & $3.106\pm0.005$ & $(-0.025\pm0.003)\%$\\
+after RB  & $1.558\pm0.005$ & $(-0.112\pm0.006)\%$ & $3.124\pm0.005$ & $(-0.030\pm0.003)\%$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The slopes agree with $\pi/2$ and $\pi$ to within 1\%, and the calibrated pulses are slightly weak, the $\pi$ pulse by 0.03\% and
+the $\pi/2$ pulse by 0.11\%. Over the $\sim$10 minutes between the two runs the residual offsets moved by less than 0.005\%, so
+drift is negligible on the time scale of one RB run.
+
+Figure~\ref{fig:delta} shows the over-rotation per pulse $\delta$ fitted at each $\eta$. The uncertainty on each point is
+$0.25$\,mrad, which corresponds to $\eta\approx8\times10^{-5}$ for the $\pi$ pulse and $1.6\times10^{-4}$ for the $\pi/2$ pulse.
+Even the smallest injected error is resolved. For the X180 train, $\eta=\pm0.05\%$ shifts $\delta$ from its $\eta=0$ value by
+$+1.30\pm0.35$ and $-1.37\pm0.35$\,mrad ($3.7\sigma$ and $3.9\sigma$) in the first run and by $+1.9$ and $-2.1$\,mrad ($5.6\sigma$
+and $6.2\sigma$) in the second, against an expected shift of $\pi\times5\times10^{-4}=1.57$\,mrad. At $\eta=\pm0.1\%$ the X180 shifts
+are $8$ to $10\sigma$ and the X90 shifts are $3$ to $6\sigma$, so the 95\% intervals of all these shifts exclude zero.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{delta_vs_eta.pdf}
+\caption{Over-rotation per pulse $\delta$ from the fit at each $\eta$, for both amplification runs. (a) Full sweep. (b) Zoom on
+$|\eta|\le0.2\%$. Error bars ($\pm0.25$\,mrad) are smaller than the markers in (a). The offset of the lines at $\eta=0$ is the
+residual miscalibration $\eta_0$.}
+\label{fig:delta}
+\end{figure}
+
+\paragraph{AllXY.}
+At $\eta=0$ the readout-corrected staircase is close to ideal (Fig.~\ref{fig:allxy}, Appendix~A). At $\pm4\%$ the middle points
+split in the pattern expected for an amplitude error, moving in opposite directions for the two signs, which differs from the
+pattern of a detuning. However, the fitted $\eta_{\rm eff}$ has an uncertainty of about 1\% at every $\eta$, set by shot noise on
+21 points. Thus, only the $\pm2\%$ and $\pm4\%$ points are separated from zero, and the slope of $\eta_{\rm eff}$ against $\eta$ is
+$0.86\pm0.14$, consistent with 1. AllXY identifies the type of error, but it is about 100 times less sensitive to $\eta$ than
+amplification.
+
+\paragraph{Randomized benchmarking.}
+All 18 RB decays are described by a single exponential ($\chi^2_r$ between 0.3 and 2.2), as in Fig.~\ref{fig:rb}(a). The baseline
+errors of the two runs, $(5.2\pm0.4)\times10^{-4}$ and $(4.7\pm0.4)\times10^{-4}$, agree. The fit of the combined $r_C$ in
+Fig.~\ref{fig:rb}(b) gives
+\begin{equation*}
+r_0=(5.0\pm0.2)\times10^{-4},\qquad c=1.16\pm0.05,\qquad \eta_c=(0.00\pm0.07)\%,\qquad \chi^2_r=0.14,
+\end{equation*}
+so the measured $c$ agrees with the predicted $1.165$, and the 95\% interval $c=1.16\pm0.10$ contains it. With $c$ fixed to the
+prediction, $\chi^2_r=0.13$. A $\chi^2_r$ well below 1 means that the points lie closer to the curve than their error bars
+suggest, so the bootstrap uncertainties are conservative and the uncertainty on $c$ is, if anything, overestimated. Near
+$\eta=0$, RB is not sensitive. At $\eta=0.5\%$, $r_C=(5.3\pm0.3)\times10^{-4}$ is only $0.7\sigma$ above $\eta=0$, and at
+$\eta=1\%$, $r_C=(6.2\pm0.3)\times10^{-4}$ is $2.6\sigma$ above, matching the predicted increase $c\eta^2=1.2\times10^{-4}$. With
+a free floor $B$, the $\eta=0$ fits give $r_0$ between $2.4$ and $4.2\times10^{-4}$. This is the main systematic error on $r_0$,
+but it has almost no effect for $|\eta|\ge2\%$, where the decay reaches its floor.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{rb.pdf}
+\caption{(a) RB survival probability (first run) for five values of $\eta$, with fits $Ap^m+B_0$. The dotted line is the fixed
+floor $B_0$. Error bars are the standard error over 100 random sequences. (b) Error per Clifford for both runs with bootstrap
+error bars, the fit $r_0+c(\eta-\eta_c)^2$ (solid) and the prediction with $c=1.165$ (dashed).}
+\label{fig:rb}
+\end{figure}
+
+\paragraph{Average versus worst-case error.}
+Figure~\ref{fig:wc} puts the two errors on one plot. The added RB error $r_C-r_0$ follows $c\eta^2$. The worst-case error of the
+$\pi$ pulse, $\epsilon_{wc}=|\sin(\pi(\eta+\eta_{0,180})/2)|$, is computed from the angle measured by amplification and follows
+the linear prediction. It crosses $r_{th}=10^{-2}$ between $\eta=0.5\%$ ($\epsilon_{wc}=7.3\times10^{-3}$) and $1\%$
+($1.5\times10^{-2}$), while $r_C$ stays below $10^{-2}$ up to the largest injected error: at $\eta=+8\%$ and $-8\%$ the combined
+$r_C$ is $(8.3\pm0.7)\times10^{-3}$ and $(7.5\pm0.7)\times10^{-3}$, while the worst-case error of one Clifford is $\approx0.18$.
+Thus, for $0.7\%\lesssim|\eta|\lesssim8\%$, a full decade in $\eta$, this qubit would pass an RB test against the threshold while
+every $\pi$ pulse is above it in the worst case.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}{0.52\linewidth}
+\includegraphics[width=\linewidth]{avg_vs_worst.pdf}
+\end{minipage}\hfill
+\begin{minipage}{0.45\linewidth}
+\caption{Average versus worst-case error against $|\eta|$. Blue: $r_C-r_0$ from RB (points) and $c\eta^2$ (line). Red:
+worst-case error of a $\pi$ pulse from the amplification data (points, using $|\eta+\eta_{0,180}|$), of one $\pi$ pulse from
+theory (dotted) and of the worst Clifford from theory (solid). Dashed: $r_{th}=10^{-2}$. Dotted grey: measured $r_0$. The two
+curves are on opposite sides of $r_{th}$ for $0.7\%\lesssim|\eta|\lesssim8\%$.}
+\label{fig:wc}
+\end{minipage}
+\end{figure}
+
+\paragraph{Runtime.}
+Including the prerequisite calibrations, all data used about 11 minutes of execution time on the testbed, close to the 9 minutes
+estimated in the draft (the cloud queue added wall time). One RB run (9 values of $\eta$, $\approx10^5$ shots) took 44\,s, and one
+amplification run (15 values of $\eta$, $4.7\times10^5$ shots) took 176\,s, or 12\,s per value of $\eta$.
+
+%=====================================================================================================
+\section{Discussion}
+
+\paragraph{Hypotheses.}
+All three hypotheses are supported. (1) RB follows $r_0+c\eta^2$ with $c=1.16\pm0.05$, in agreement with the value counted from
+the Cliffords, and the fit is symmetric in $\eta$ ($\eta_c$ consistent with zero). (2) Amplification resolves $\eta=\pm0.05\%$
+at $3.7\sigma$ or more in both runs, 20 times smaller than the smallest error that RB separates from its baseline ($1\%$, at
+$2.6\sigma$), and a factor of two below the hypothesized $10^{-3}$. (3) For $0.7\%\lesssim|\eta|\lesssim8\%$, $r_C$ is below
+$10^{-2}$ while the worst-case error of the $\pi$ pulse is above it.
+
+\paragraph{Interpretation.}
+RB is not wrong: it measures what it is defined to measure, and it agrees with theory to 5\% in $c$. The issue is that the number
+is often used for something else. An RB error of $10^{-3}$ is consistent with a gate whose worst-case error is $10^{-3}$ (pure
+depolarizing error) and also with one whose worst-case error is $\sqrt{3\times10^{-3}/2}\approx4\times10^{-2}$ (pure
+over-rotation), by Eq.~\eqref{eq:errors}. Since coherent errors add in amplitude rather than in probability, the second gate is
+much worse inside an error-correction cycle. A statement that gates are below threshold that rests only on RB therefore needs a
+separate check that the coherent part is small. Here that check is cheap: the residual miscalibration of the calibrated $\pi$
+pulse is $\eta_0=-0.03\%$, so its coherent worst-case error is $\epsilon_{wc}\approx4\times10^{-4}$, comparable to $r_0$ and well
+below threshold. The $\pi/2$ pulse is off by $-0.11\%$, which is below the 0.4\% step of the Power Rabi scan used to calibrate it,
+and a calibration based on the amplification node would remove it.
+
+The baseline can be compared with decoherence. An average Clifford lasts $1.83\times32\,\mathrm{ns}\approx59$\,ns, and amplitude
+damping alone gives $t/(3T_1)\approx3\times10^{-4}$, a large part of $r_0=5\times10^{-4}$. Dephasing at the Ramsey rate
+($T_2^*=20\,\mu$s) would give more than is measured, which suggests that the Ramsey dephasing is mostly slow noise that a 59\,ns
+gate does not see. An echo ($T_2$) measurement would be needed to confirm this.
+
+\paragraph{Limitations.}
+(i) The readout fidelity of 85.7\% limits the amplification contrast to $A\approx0.34$ and makes AllXY noisy. RB is insensitive
+to it apart from the fixed floor $B_0$. (ii) For large $|\eta|$ a coherent error can make the RB decay non-exponential. This was
+not seen with 100 sequences, but the $\pm8\%$ points have the largest error bars. (iii) Only an amplitude error was injected.
+Detuning or phase errors give different AllXY patterns and a different $c$, and they were not tested. (iv) The two amplification
+runs give values of $\kappa_{180}$ that differ by $2.6\sigma$, so the slope has a systematic error of about 0.5\%, possibly from a
+small nonlinearity of the drive chain.
+
+\paragraph{Next steps.}
+The same nodes can repeat the study for a detuning error, and the amplification node could replace the Power Rabi step in the
+calibration graph.
+
+%=====================================================================================================
+\section{Reproducibility}
+
+{\raggedright All data were taken on December 16, 2026 on q1 of \texttt{qolab-dr1} with QUAlibrate. Code and data:
+\todo{add the link to the repository or archive with the code}. The new nodes are in
+\path{qualibration_graphs/superconducting/calibrations/1Q_calibrations/}: \path{12a_allxy_amplitude_error.py},
+\path{12b_error_amplification_vs_eta.py} and \path{12c_rb_amplitude_error.py}. They run from the GUI or with
+\path{scripts/run_node.py}. The calibration and measurement sequences, with all parameters, are in \path{scripts/calib_chain.sh}
+and \path{scripts/measure_chain.sh}. The runs used here are \#30 (AllXY), \#31 and \#34 (amplification, before and after RB) and
+\#32 and \#33 (RB, seeds 763 and 764), listed in \texttt{runs.json}. Each run folder contains the raw data and the
+\path{quam_state} used. All fits and figures are made by \texttt{scripts/analysis.py}, and the theory values ($c$, worst-case
+errors) by \texttt{scripts/theory.py}. The IQCC access token is not included in any file and is set up separately with
+\texttt{iqcc-cloud setup}.\par}
+
+\paragraph{Use of generative AI.} \todo{write this in your own words: which tool was used, and for what (syllabus: any use that
+materially contributes to the submitted work, such as the nodes, analysis code, running the measurements, or drafting text).}
+
+\begin{thebibliography}{9}\small
+\bibitem{Sheldon2016} S. Sheldon, L. S. Bishop, E. Magesan, S. Filipp, J. M. Chow, and J. M. Gambetta, ``Characterizing errors
+on qubit operations via iterative randomized benchmarking,'' Phys. Rev. A \textbf{93}, 012301 (2016).
+\bibitem{Reed2013} M. D. Reed, \emph{Entanglement and Quantum Error Correction with Superconducting Qubits}, Ph.D. thesis, Yale
+University (2013), Sec.~5.2.3 (AllXY).
+\bibitem{Sanders2016} Y. R. Sanders, J. J. Wallman, and B. C. Sanders, ``Bounding quantum gate error rate based on reported
+average fidelity,'' New J. Phys. \textbf{18}, 012002 (2016).
+\bibitem{Fowler2012} A. G. Fowler, M. Mariantoni, J. M. Martinis, and A. N. Cleland, ``Surface codes: Towards practical
+large-scale quantum computation,'' Phys. Rev. A \textbf{86}, 032324 (2012).
+\bibitem{Google2025} Google Quantum AI, ``Quantum error correction below the surface code threshold,'' Nature \textbf{638}, 920
+(2025).
+\bibitem{Krantz2019} P. Krantz \emph{et al.}, ``A quantum engineer's guide to superconducting qubits,'' Appl. Phys. Rev.
+\textbf{6}, 021318 (2019).
+\end{thebibliography}
+
+\appendix
+\section{AllXY data}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{allxy.pdf}
+\caption{Readout-corrected AllXY for $\eta=0$ and $\pm4\%$ (400 shots per pair). Black: ideal staircase. Colored lines: the
+amplitude-error model with the fitted $\eta_{\rm eff}$. Dotted: the pattern for a detuning, for comparison.}
+\label{fig:allxy}
+\end{figure}
+
+\section{The coefficient $c$ Clifford by Clifford}
+The RB node builds each Clifford from the pulses below. For each one, the error unitary $U_{\rm ideal}^\dagger U_{\rm actual}$ is
+formed with every pulse scaled by $1+\eta$, and its average error $r=1-(|\mathrm{Tr}\,U^\dagger_{\rm ideal}U_{\rm actual}|^2+2)/6$ is
+divided by $\eta^2$ (\texttt{theory.py}). A single X180 gives $\pi^2/6=1.645$ and a single X90 gives $\pi^2/24=0.411$, and every
+Clifford equals the sum over its pulses, so to leading order the errors inside one Clifford add as probabilities.
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+Clifford pulses & number of Cliffords & $r/\eta^2$ per Clifford & sum of single-pulse values\\
+\midrule
+none (identity) & 1 & 0 & 0\\
+one $\pi/2$ ($\pm$X90 or $\pm$Y90) & 4 & 0.411 & 0.411\\
+one $\pi$ (X180 or Y180) & 2 & 1.645 & 1.645\\
+two $\pi/2$ & 8 & 0.822 & 0.822\\
+three $\pi/2$ & 4 & 1.234 & 1.233\\
+one $\pi$ and one $\pi/2$ & 4 & 2.056 & 2.056\\
+two $\pi$ (Y180 then X180) & 1 & 3.290 & 3.290\\
+\midrule
+average over 24 & & $c=1.165$ & $17\pi^2/144=1.165$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{document}
