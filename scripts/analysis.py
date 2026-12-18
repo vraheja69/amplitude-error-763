@@ -358,7 +358,7 @@ def main():
         results["allxy"] = {"rows": rows, "slope": float(sl[0][0]), "dslope": float(np.sqrt(sl[1][0, 0])),
                             "typical_deta_eff": float(np.median([r_["deta_eff"] for r_ in rows]))}
         r = type("R", (), {"x": [0.0]})
-        fig, ax = plt.subplots(figsize=(7.2, 2.6))
+        fig, ax = plt.subplots(figsize=(7.2, 3.0))
         x = np.arange(21)
         ax.step(x, allxy_theory(0), where="mid", color="k", lw=0.8, label="ideal")
         for e, col in [(0.0, "0.4"), (0.04, "C3"), (-0.04, "C0")]:
@@ -366,9 +366,9 @@ def main():
             ax.plot(x, Pc[i], "o", ms=3, color=col, label=rf"data, $\eta$={100 * e:+.0f}%")
             ax.plot(x, allxy_theory(e + r.x[0]), "-", lw=0.8, color=col)
         ax.plot(x, allxy_theory(0, detuning_phase=0.1), ":", color="C2", lw=0.8, label="detuning (theory)")
-        ax.set_xticks(x, ["".join(p) for p in ALLXY], rotation=60, fontsize=7)
-        ax.set_ylabel(r"$P_1$ (readout corrected)")
-        ax.legend(ncol=3, fontsize=6)
+        ax.set_xticks(x, ["".join(p) for p in ALLXY], rotation=90, fontsize=9)
+        ax.set_ylabel(r"$P_1$ (readout corrected)", fontsize=9)
+        ax.legend(ncol=3, fontsize=8)
         fig.tight_layout()
         fig.savefig(FIG / "allxy.pdf", bbox_inches="tight", pad_inches=0.02)
         plt.close(fig)
